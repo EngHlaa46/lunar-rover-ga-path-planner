@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+# NASA rasters are too big for GitHub (181 MB / 154 MB): keep them local
+*.tif
+*.TIF

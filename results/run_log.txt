@@ -1,0 +1,46 @@
+TC1: window x -48.0..7.7 km, y -16.5..25.3 km -> grid (261, 348)
+TC2: window x -10.6..12.8 km, y 96.8..129.8 km -> grid (206, 146)
+TC3: window x -30.6..25.3 km, y -33.9..132.8 km -> grid (1042, 349)
+saved terrain_data.npz (1.8 MB)
+
+=== TC1: de Gerlache rim -> Shackleton rim | grid 261 x 348 cells of 160 m | start [64, 64] goal [196, 283]
+straight: {'cost': 147570.5, 'length_km': 41.85, 'energy_kJ': 4686.0, 'risk': 16.73, 'psr_km': 5.35, 'obstacle_cells': 18, 'max_slope_deg': 23.9, 'waypoints': 0}
+A*      : {'cost': 55210.1, 'length_km': 46.38, 'energy_kJ': 4557.0, 'risk': 8.55, 'psr_km': 0.0, 'obstacle_cells': 0, 'max_slope_deg': 18.6, 'waypoints': 241, 'runtime_s': 0.1}
+seed 1: GA(A*-seeded) 52887 [3.5 s], GA(random) 52804 [3.2 s]
+seed 2: GA(A*-seeded) 52928 [3.3 s], GA(random) 52865 [3.8 s]
+seed 3: GA(A*-seeded) 52818 [3.8 s], GA(random) 52802 [3.6 s]
+GA best : {'cost': 52818.4, 'length_km': 43.45, 'energy_kJ': 4378.0, 'risk': 9.97, 'psr_km': 0.0, 'obstacle_cells': 0, 'max_slope_deg': 18.3, 'waypoints': 13, 'cost_mean': 52877.7, 'cost_std': 45.2, 'runtime_s': 3.5, 'seeding_time_s': 0.6}
+GA rand : {'cost': 52802.4, 'length_km': 43.39, 'energy_kJ': 4396.0, 'risk': 10.03, 'psr_km': 0.0, 'obstacle_cells': 0, 'max_slope_deg': 18.3, 'waypoints': 16, 'cost_mean': 52823.9, 'cost_std': 29.1, 'runtime_s': 3.5}
+
+=== TC2: Haworth rim -> Malapert massif | grid 206 x 146 cells of 160 m | start [155, 50] goal [50, 95]
+straight: {'cost': 80829.5, 'length_km': 18.75, 'energy_kJ': 2977.0, 'risk': 8.03, 'psr_km': 0.18, 'obstacle_cells': 11, 'max_slope_deg': 22.9, 'waypoints': 0}
+A*      : {'cost': 26923.2, 'length_km': 20.8, 'energy_kJ': 3082.0, 'risk': 6.08, 'psr_km': 0.0, 'obstacle_cells': 0, 'max_slope_deg': 19.9, 'waypoints': 104, 'runtime_s': 0.0}
+seed 1: GA(A*-seeded) 26066 [3.2 s], GA(random) 26057 [3.1 s]
+seed 2: GA(A*-seeded) 26064 [3.0 s], GA(random) 26060 [3.0 s]
+seed 3: GA(A*-seeded) 26061 [2.8 s], GA(random) 26057 [2.8 s]
+GA best : {'cost': 26060.8, 'length_km': 19.96, 'energy_kJ': 3018.0, 'risk': 6.16, 'psr_km': 0.0, 'obstacle_cells': 0, 'max_slope_deg': 19.9, 'waypoints': 8, 'cost_mean': 26063.7, 'cost_std': 2.2, 'runtime_s': 3.0, 'seeding_time_s': 0.1}
+GA rand : {'cost': 26056.9, 'length_km': 19.96, 'energy_kJ': 3018.0, 'risk': 6.16, 'psr_km': 0.0, 'obstacle_cells': 0, 'max_slope_deg': 19.9, 'waypoints': 7, 'cost_mean': 26057.8, 'cost_std': 1.2, 'runtime_s': 3.0}
+
+=== TC3: Shackleton rim -> Haworth rim | grid 1042 x 349 cells of 160 m | start [868, 174] goal [174, 175]
+straight: {'cost': 488699.8, 'length_km': 112.52, 'energy_kJ': 11627.0, 'risk': 40.39, 'psr_km': 18.71, 'obstacle_cells': 67, 'max_slope_deg': 25.6, 'waypoints': 0}
+A*      : {'cost': 150562.7, 'length_km': 116.71, 'energy_kJ': 11865.0, 'risk': 26.91, 'psr_km': 17.06, 'obstacle_cells': 0, 'max_slope_deg': 20.0, 'waypoints': 693, 'runtime_s': 1.3}
+seed 1: GA(A*-seeded) 147256 [4.5 s], GA(random) 155191 [3.6 s]
+seed 2: GA(A*-seeded) 147372 [4.0 s], GA(random) 147259 [3.8 s]
+seed 3: GA(A*-seeded) 147291 [4.4 s], GA(random) 155834 [4.7 s]
+GA best : {'cost': 147256.1, 'length_km': 114.33, 'energy_kJ': 11575.0, 'risk': 25.35, 'psr_km': 17.36, 'obstacle_cells': 0, 'max_slope_deg': 20.0, 'waypoints': 19, 'cost_mean': 147306.4, 'cost_std': 48.7, 'runtime_s': 4.3, 'seeding_time_s': 4.7}
+GA rand : {'cost': 147258.8, 'length_km': 114.58, 'energy_kJ': 11601.0, 'risk': 24.73, 'psr_km': 17.43, 'obstacle_cells': 0, 'max_slope_deg': 20.0, 'waypoints': 20, 'cost_mean': 152761.4, 'cost_std': 3899.8, 'runtime_s': 4.0}
+
+| Case | Route | Method | Best cost | Mean cost +- std | Length (km) | Energy (kJ) | PSR (km) | Obstacle cells | Max slope (deg) | Runtime (s) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| TC1 | de Gerlache rim -> Shackleton rim | Straight line | 147570 |  | 41.85 | 4686 | 5.35 | 18 | 23.9 |  |
+| TC1 | de Gerlache rim -> Shackleton rim | A* | 55210 |  | 46.38 | 4557 | 0.0 | 0 | 18.6 | 0.1 |
+| TC1 | de Gerlache rim -> Shackleton rim | GA (A*-seeded) | 52818 | 52878 +- 45 | 43.45 | 4378 | 0.0 | 0 | 18.3 | 3.5 |
+| TC1 | de Gerlache rim -> Shackleton rim | GA (random init) | 52802 | 52824 +- 29 | 43.39 | 4396 | 0.0 | 0 | 18.3 | 3.5 |
+| TC2 | Haworth rim -> Malapert massif | Straight line | 80830 |  | 18.75 | 2977 | 0.18 | 11 | 22.9 |  |
+| TC2 | Haworth rim -> Malapert massif | A* | 26923 |  | 20.8 | 3082 | 0.0 | 0 | 19.9 | 0.0 |
+| TC2 | Haworth rim -> Malapert massif | GA (A*-seeded) | 26061 | 26064 +- 2 | 19.96 | 3018 | 0.0 | 0 | 19.9 | 3.0 |
+| TC2 | Haworth rim -> Malapert massif | GA (random init) | 26057 | 26058 +- 1 | 19.96 | 3018 | 0.0 | 0 | 19.9 | 3.0 |
+| TC3 | Shackleton rim -> Haworth rim | Straight line | 488700 |  | 112.52 | 11627 | 18.71 | 67 | 25.6 |  |
+| TC3 | Shackleton rim -> Haworth rim | A* | 150563 |  | 116.71 | 11865 | 17.06 | 0 | 20.0 | 1.3 |
+| TC3 | Shackleton rim -> Haworth rim | GA (A*-seeded) | 147256 | 147306 +- 49 | 114.33 | 11575 | 17.36 | 0 | 20.0 | 4.3 |
+| TC3 | Shackleton rim -> Haworth rim | GA (random init) | 147259 | 152761 +- 3900 | 114.58 | 11601 | 17.43 | 0 | 20.0 | 4.0 |
