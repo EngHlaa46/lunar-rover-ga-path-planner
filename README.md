@@ -8,6 +8,10 @@ slope risk, distance in permanent shadow, and a penalty for every cell steeper
 than 20°. The GA is compared with the straight line and with A* on the same
 cost map.
 
+**Live replay:** https://enghlaa46.github.io/lunar-rover-ga-path-planner/
+shows the GA evolving generation by generation on the real terrain for the three
+test cases, recorded from the runs below.
+
 ## Files
 
 | File | What it is |
@@ -16,6 +20,8 @@ cost map.
 | `terrain_data.npz` | Terrain windows cut from the NASA LOLA GeoTIFFs (1.8 MB) |
 | `requirements.txt` | Python packages (numpy, matplotlib) |
 | `results/` | Figures, tables and logs produced by the program |
+| `docs/` | The replay web page (GitHub Pages) and its data |
+| `web/export_replay.py` | Re-runs the same GA runs and exports the replay data for `docs/` |
 
 ## How to run
 

@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lunar Rover GA Path Planner</title>
+<meta name="description" content="Replay of a genetic algorithm planning lunar rover paths between south pole landing sites on real NASA LRO LOLA terrain, compared with A* and the straight line.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE  work, shown to a professor: a mission console replaying the GA
+   IDEA   sibling of the Lunar Landing Site Navigator: same night-sky console, glass panels with corner ticks
+   PICTURE the real terrain map with the evolving path, large, with its convergence curve beside it
+   COLOUR space #03050B, glass navy, sun yellow = GA, magenta = A*, cyan = straight line, red = steep, blue = shadow
+   TYPE   Inter throughout, tabular figures for every number
+   LAYOUT top bar, case tabs, map left + live numbers and curve right; stacks to map, controls, numbers on a phone */
+:root{color-scheme:dark;--space:#03050B;--glass:rgba(12,20,38,.78);--edge:rgba(125,165,230,.22);--edge-hi:rgba(125,165,230,.5);--text:#E8EEF7;--muted:#97A3BB;--faint:#5B6782;--ga:#FFC24A;--astar:#FF5AC8;--line:#45D6E8;--steep:#FF5A4E;--psr:#4F8BFF;--go:#3DDC97}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--space)}
+body{margin:0;color:var(--text);font:16px/1.55 Inter,system-ui,"Segoe UI",sans-serif;background:radial-gradient(1400px 700px at 85% -20%,#12224a 0%,rgba(3,5,11,0) 55%),radial-gradient(900px 600px at -10% 110%,#0d1838 0%,rgba(3,5,11,0) 60%),var(--space);background-attachment:fixed;overflow-x:clip}
+a{color:var(--line)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--line);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.wrap{max-width:1360px;margin:0 auto;padding:14px clamp(16px,3vw,32px) 48px}
+.glass{position:relative;background:var(--glass);border:1px solid var(--edge);border-radius:6px}
+.glass::before,.glass::after{content:"";position:absolute;width:14px;height:14px;pointer-events:none;border:solid var(--edge-hi)}
+.glass::before{top:-1px;left:-1px;border-width:2px 0 0 2px;border-top-left-radius:6px}
+.glass::after{bottom:-1px;right:-1px;border-width:0 2px 2px 0;border-bottom-right-radius:6px}
+.top{display:flex;align-items:center;gap:14px 24px;flex-wrap:wrap;padding:8px 0 16px;border-bottom:1px solid var(--edge);margin-bottom:16px}
+.top .mark{margin-right:auto}
+.top h1{font-size:clamp(1.6rem,3vw,2.3rem);font-weight:700;letter-spacing:-.01em;line-height:1.1;margin:0}
+.top p{margin:4px 0 0;color:var(--muted);font-size:.98rem}
+.links{display:flex;gap:10px;flex-wrap:wrap}
+.links a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--edge);border-radius:4px;background:rgba(8,14,28,.6);color:var(--text);text-decoration:none;font-weight:500;font-size:.95rem}
+.links a:hover{border-color:var(--edge-hi)}
+.tabs{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px}
+.tab{flex:1 0 220px;text-align:left;padding:10px 14px;min-height:56px;border:1px solid var(--edge);border-radius:6px;background:rgba(8,14,28,.55);cursor:pointer}
+.tab b{display:block;font-size:1rem}
+.tab span{color:var(--muted);font-size:.85rem}
+.tab[aria-selected=true]{border-color:var(--ga);background:rgba(255,194,74,.08)}
+.tab[aria-selected=true] b{color:var(--ga)}
+.main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.mapbox{padding:12px}
+.stage{position:relative;display:flex;justify-content:center;background:#05080f;border-radius:4px;overflow:hidden}
+canvas{display:block;max-width:100%}
+.hud{position:absolute;top:10px;left:12px;pointer-events:none;text-shadow:0 1px 6px #000,0 0 2px #000}
+.hud small{display:block;color:#c9d3e6;font-size:.8rem}
+.hud b{font-size:1.5rem;font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 8px;margin:10px 0 2px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--edge);border-radius:18px;background:rgba(8,14,28,.6);font-size:.85rem;cursor:pointer;user-select:none}
+.chip i{width:18px;height:4px;border-radius:2px;display:inline-block}
+.chip[aria-pressed=false]{opacity:.45}
+.chip.static{cursor:default}
+.chip.static i{height:12px;width:12px;border-radius:2px;opacity:.85}
+.play{display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:10px}
+.btn{min-height:44px;min-width:44px;padding:0 14px;border:1px solid var(--edge);border-radius:4px;background:rgba(8,14,28,.75);cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--edge-hi)}
+.btn.primary{background:var(--ga);color:#141006;border-color:var(--ga);min-width:92px}
+input[type=range]{width:100%;accent-color:var(--ga);height:44px}
+select{min-height:44px;padding:0 10px;border:1px solid var(--edge);border-radius:4px;background:#0a1222}
+.side{display:grid;gap:16px}
+.panel{padding:16px}
+.panel h2{font-size:1.05rem;font-weight:600;margin:0 0 10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--edge);border-radius:6px;overflow:hidden}
+.seg button{min-height:44px;border:0;background:transparent;cursor:pointer;font-weight:500;font-size:.92rem;padding:4px 8px}
+.seg button+button{border-left:1px solid var(--edge)}
+.seg button[aria-pressed=true]{background:rgba(255,194,74,.14);color:var(--ga)}
+.note{color:var(--muted);font-size:.85rem;margin:8px 0 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--edge);border:1px solid var(--edge);border-radius:6px;overflow:hidden}
+.stat{background:#0a1222;padding:10px 12px}
+.stat small{display:block;color:var(--muted);font-size:.78rem}
+.stat b{display:block;font-size:1.3rem;font-weight:600;line-height:1.3}
+.stat .sub{display:block;color:var(--faint);font-size:.78rem}
+.good{color:var(--go)}
+.bad{color:var(--steep)}
+.fig{position:relative;height:230px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.fig text{font:12px Inter,sans-serif;fill:var(--muted)}
+section.band{margin-top:28px}
+section.band h2{font-size:1.4rem;font-weight:600;margin:0 0 6px}
+section.band>p{color:var(--muted);margin:0 0 14px;max-width:75ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{padding:8px 10px;border-bottom:1px solid var(--edge);text-align:right}
+th{color:var(--muted);font-weight:500;font-size:.82rem;vertical-align:bottom}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+tr.case td{background:rgba(255,255,255,.03);color:var(--ga);font-weight:600;text-align:left}
+tr.gar td{color:#fff}
+tr.gar td:nth-child(2){color:var(--ga)}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.how h3{font-size:1.02rem;margin:0 0 8px;font-weight:600}
+.how p,.how li{color:#c9d3e6;font-size:.94rem}
+.how ul{margin:0;padding-left:18px}
+.how p{margin:0 0 8px}
+.gene{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px}
+.gene span{padding:4px 8px;border:1px solid var(--edge);border-radius:3px;font-size:.82rem;background:#0a1222;white-space:nowrap}
+.gene span.fix{border-color:var(--ga);color:var(--ga)}
+.eq{font-size:1.02rem;font-weight:600;color:#fff;margin:4px 0 8px;white-space:nowrap;overflow-x:auto}
+footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--edge);color:var(--muted);font-size:.88rem}
+footer p{margin:4px 0}
+#loading{padding:40px;text-align:center;color:var(--muted)}
+@media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}.how{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.play{grid-template-columns:auto auto auto minmax(0,1fr)}.play select{grid-column:1/-1}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}th,td{padding:6px 5px}.tab{flex-basis:200px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="mark">
+      <h1>Lunar Rover GA Path Planner</h1>
+      <p>A genetic algorithm plans rover routes between lunar south pole landing sites on real NASA LRO LOLA terrain.</p>
+    </div>
+    <nav class="links">
+      <a href="https://github.com/EngHlaa46/lunar-rover-ga-path-planner">Code on GitHub</a>
+      <a href="https://enghlaa46.github.io/lunar-landing-site-navigator/">Landing Site Navigator</a>
+    </nav>
+  </header>
+
+  <div class="tabs" role="tablist" id="tabs"></div>
+
+  <div id="loading">Loading the recorded GA runs…</div>
+  <div class="main" id="app" hidden>
+    <div class="glass mapbox">
+      <div class="stage" id="stage">
+        <canvas id="map" aria-label="Terrain map with the GA path"></canvas>
+        <div class="hud"><small>Generation</small><b class="num" id="hudGen">0</b></div>
+      </div>
+      <div class="legend" id="legend">
+        <button class="chip" type="button" data-k="best" aria-pressed="true"><i style="background:var(--ga)"></i>GA best path</button>
+        <button class="chip" type="button" data-k="others" aria-pressed="true"><i style="background:rgba(255,220,150,.55)"></i>Next 10 paths</button>
+        <button class="chip" type="button" data-k="astar" aria-pressed="true"><i style="background:var(--astar)"></i>A*</button>
+        <button class="chip" type="button" data-k="straight" aria-pressed="true"><i style="background:repeating-linear-gradient(90deg,var(--line) 0 5px,transparent 5px 8px)"></i>Straight line</button>
+        <span class="chip static"><i style="background:var(--steep)"></i>Slope &gt; 20°</span>
+        <span class="chip static"><i style="background:var(--psr)"></i>Permanent shadow</span>
+      </div>
+      <div class="play">
+        <button class="btn primary" id="playBtn" type="button">Play</button>
+        <button class="btn" id="prevBtn" type="button" aria-label="Previous generation">‹</button>
+        <button class="btn" id="nextBtn" type="button" aria-label="Next generation">›</button>
+        <input type="range" id="slider" min="0" max="150" value="0" aria-label="Generation">
+        <select id="speed" aria-label="Replay speed">
+          <option value="4">Slow</option>
+          <option value="12" selected>Normal</option>
+          <option value="30">Fast</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="glass panel">
+        <h2>Which GA run</h2>
+        <div class="seg" id="runSeg">
+          <button type="button" data-run="seeded" aria-pressed="true">Started from A* paths</button>
+          <button type="button" data-run="random" aria-pressed="false">Random start</button>
+        </div>
+        <p class="note" id="runNote"></p>
+      </div>
+      <div class="glass panel">
+        <h2>Best path in this generation</h2>
+        <div class="stats" id="stats"></div>
+      </div>
+      <div class="glass panel">
+        <h2>Convergence (best cost ÷ A* cost)</h2>
+        <div class="fig"><svg id="chart" role="img" aria-label="Best cost per generation relative to A*"></svg></div>
+        <p class="note">Solid: the run on the map. Dashed: the other run. Below 1.00 means the GA beats A*. Click the chart to jump to a generation.</p>
+      </div>
+    </div>
+  </div>
+
+  <section class="band">
+    <h2>Results of the three test cases</h2>
+    <p>Best of 3 GA runs per version, population 150, 150 generations. Cost is the fitness value: lower is better. Steep cells are cells steeper than 20° that the path crosses.</p>
+    <div class="glass scroll"><table id="results"></table></div>
+  </section>
+
+  <section class="band">
+    <h2>How the GA works</h2>
+    <p>Each candidate path is a chromosome; the population of 150 paths improves by selection, crossover and mutation for 150 generations.</p>
+    <div class="how">
+      <div class="glass panel">
+        <h3>Chromosome</h3>
+        <p>A variable-length list of grid waypoints (row, column), 0 to 40 of them. Start and goal are fixed. The rover drives straight between consecutive points.</p>
+        <div class="gene"><span class="fix">S</span><span>(r₁, c₁)</span><span>(r₂, c₂)</span><span>…</span><span>(rₖ, cₖ)</span><span class="fix">G</span></div>
+        <p>Because segments can go in any direction, a GA path can be shorter than an A* path, which can only move in 8 grid directions.</p>
+      </div>
+      <div class="glass panel">
+        <h3>Fitness (cost to minimise)</h3>
+        <p class="eq">F = L + E + 500·R + 0.5·S + 5000·P</p>
+        <ul>
+          <li>L: 3D path length (m)</li>
+          <li>E: driving energy (kJ), rolling resistance plus climbing, for a 300 kg rover in lunar gravity</li>
+          <li>R: slope risk, growing with the square of the slope</li>
+          <li>S: metres driven in permanent shadow</li>
+          <li>P: penalty, cells steeper than 20° on the path</li>
+        </ul>
+      </div>
+      <div class="glass panel">
+        <h3>Operators</h3>
+        <ul>
+          <li>Tournament selection, k = 4</li>
+          <li>One-point crossover cut at the same progress toward the goal (p = 0.9)</li>
+          <li>Mutation (p = 0.9): move, add or delete one waypoint</li>
+          <li>Elitism: the 5 best paths survive unchanged</li>
+          <li>Optional seeding with 4 A* paths, compared with a fully random start</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>Terrain: NASA LRO LOLA LDEM_80S_80MPP_ADJ (elevation) and LPSR_80S_20MPP_ADJ (permanent shadow), <a href="https://pgda.gsfc.nasa.gov/products/90">NASA PGDA product 90</a> (Barker et al. 2023, Planetary Science Journal 4, 183). Site coordinates from the <a href="https://enghlaa46.github.io/lunar-landing-site-navigator/">Lunar Landing Site Navigator</a> (NASA Space Apps Challenge 2026).</p>
+    <p>Every path and number on this page comes from the recorded runs of <a href="https://github.com/EngHlaa46/lunar-rover-ga-path-planner/blob/main/lunar_rover_ga.py">lunar_rover_ga.py</a>. CS3501 Introduction to Artificial Intelligence, Track A.</p>
+  </footer>
+</div>
+
+<script>
+{
+const CASES = ['TC1', 'TC2', 'TC3'];
+const MOVES_NAME = {seeded: 'Started from A* paths', random: 'Random start'};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+// Round half to even, like Python's format(), so numbers match the report.
+const half = (v, d) => {
+  const k = 10 ** d, x = v * k, r = Math.round(x);
+  return (Math.abs(x % 1) === 0.5 && r % 2 ? r - 1 : r) / k;
+};
+const fmt = (v, d = 0) => half(Number(v), d).toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d}).replace('-', '\u2212');
+const $ = id => document.getElementById(id);
+
+const state = {data: {}, imgs: {}, cs: 'TC1', run: 'seeded', gen: 0, playing: false,
+  show: {best: true, others: true, astar: true, straight: true}};
+const canvas = $('map'), ctx = canvas.getContext('2d'), stage = $('stage');
+
+function pairs(flat) {
+  const out = [];
+  for (let i = 0; i < flat.length; i += 2) out.push([flat[i], flat[i + 1]]);
+  return out;
+}
+
+// ---------- map ----------
+function fitCanvas() {
+  const d = state.data[state.cs];
+  if (!d) return;
+  const [H, W] = d.grid;
+  const maxW = stage.clientWidth;
+  const maxH = Math.min(window.innerHeight * 0.74, 860);
+  let w = maxW, h = w * H / W;
+  if (h > maxH) { h = maxH; w = h * W / H; }
+  const dpr = window.devicePixelRatio || 1;
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  state.view = {w, h, sx: w / W, sy: h / H};
+  draw();
+}
+
+function poly(points, color, width, dash, alpha = 1, outline = 0) {
+  const {sx, sy} = state.view;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.setLineDash(dash || []);
+  const path = () => {
+    ctx.beginPath();
+    points.forEach(([r, c], i) => {
+      const x = (c + 0.5) * sx, y = (r + 0.5) * sy;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+  };
+  if (outline) { path(); ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.lineWidth = width + outline; ctx.stroke(); }
+  path();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function marker(cell, kind) {
+  const {sx, sy} = state.view;
+  const x = (cell[1] + 0.5) * sx, y = (cell[0] + 0.5) * sy, s = 9;
+  ctx.save();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#000';
+  ctx.beginPath();
+  if (kind === 'start') {
+    ctx.fillStyle = '#3DDC97';
+    ctx.moveTo(x, y - s); ctx.lineTo(x + s, y + s * 0.8); ctx.lineTo(x - s, y + s * 0.8); ctx.closePath();
+  } else {
+    ctx.fillStyle = '#FF5A4E';
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? s * 0.45 : s * 1.15;
+      i ? ctx.lineTo(x + rr * Math.cos(a), y + rr * Math.sin(a)) : ctx.moveTo(x + rr * Math.cos(a), y + rr * Math.sin(a));
+    }
+    ctx.closePath();
+  }
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function draw() {
+  const d = state.data[state.cs], img = state.imgs[state.cs];
+  if (!d || !state.view) return;
+  const {w, h} = state.view;
+  ctx.clearRect(0, 0, w, h);
+  if (img && img.complete) ctx.drawImage(img, 0, 0, w, h);
+  const f = d.runs[state.run].frames[state.gen];
+  const full = wp => [d.start, ...pairs(wp), d.goal];
+  const lw = Math.max(1.6, Math.min(3, w / 260));
+  if (state.show.straight) poly([d.start, d.goal], '#45D6E8', lw * 0.8, [7, 6], 0.95, 2);
+  if (state.show.astar) poly(state.astar, '#FF5AC8', lw * 1.1, null, 0.95, 2);
+  if (state.show.others) f.others.forEach(o => poly(full(o), 'rgba(255,225,160,1)', Math.max(1, lw * 0.45), null, 0.35));
+  if (state.show.best) {
+    poly(full(f.best), '#FFC24A', lw * 1.2, null, 1, 3);
+    const {sx, sy} = state.view;
+    ctx.fillStyle = '#FFC24A';
+    ctx.strokeStyle = '#000';
+    pairs(f.best).forEach(([r, c]) => {
+      ctx.beginPath();
+      ctx.arc((c + 0.5) * sx, (r + 0.5) * sy, Math.max(2.2, lw), 0, 7);
+      ctx.fill();
+      ctx.stroke();
+    });
+  }
+  marker(d.start, 'start');
+  marker(d.goal, 'goal');
+}
+
+// ---------- numbers ----------
+function stats() {
+  const d = state.data[state.cs], f = d.runs[state.run].frames[state.gen], a = d.astar;
+  const ratio = (f.cost / a.cost - 1) * 100;
+  const tiles = [
+    ['Cost', fmt(f.cost), `A*: ${fmt(a.cost)}`],
+    ['vs A*', `<span class="${ratio <= 0 ? 'good' : 'bad'}">${ratio > 0 ? '+' : ''}${fmt(ratio, 1)} %</span>`, ratio <= 0 ? 'cheaper than A*' : 'more than A*'],
+    ['Length', `${fmt(f.L, 2)} km`, `A*: ${fmt(a.length_km, 2)} km`],
+    ['Energy', `${fmt(f.E)} kJ`, `A*: ${fmt(a.energy_kJ)} kJ`],
+    ['In shadow', `${fmt(f.S, 2)} km`, `A*: ${fmt(a.psr_km, 2)} km`],
+    ['Steep cells', `<span class="${f.P ? 'bad' : 'good'}">${f.P}</span>`, `Straight line: ${d.straight.obstacle_cells}`],
+  ];
+  $('stats').innerHTML = tiles.map(([l, v, s]) => `<div class="stat"><small>${l}</small><b class="num">${v}</b><span class="num sub">${esc(s)}</span></div>`).join('');
+  $('hudGen').textContent = state.gen;
+  $('slider').value = state.gen;
+}
+
+// ---------- convergence chart ----------
+const chart = $('chart');
+function drawChart() {
+  const d = state.data[state.cs];
+  if (!d) return;
+  const W = chart.clientWidth, H = chart.clientHeight;
+  if (!W || !H) return;
+  const m = {l: 44, r: 12, t: 12, b: 26};
+  const ref = d.astar.cost;
+  const series = ['seeded', 'random'].map(k => d.runs[k].frames.map(f => f.cost / ref));
+  const lo = Math.min(0.99, ...series.flat()) - 0.005;
+  const hi = 1.12;
+  const n = series[0].length - 1;
+  const X = g => m.l + g / n * (W - m.l - m.r);
+  const Y = v => m.t + (hi - Math.min(v, hi)) / (hi - lo) * (H - m.t - m.b);
+  const ticks = [];
+  for (let v = Math.ceil(lo * 50) / 50; v <= hi + 1e-9; v += 0.02) ticks.push(+v.toFixed(2));
+  const step = W < 520 ? 2 : 1;
+  let s = ticks.filter((_, i) => i % step === 0).map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(125,165,230,.14)"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(2)}</text>`).join('');
+  [0, 50, 100, 150].forEach(g => { s += `<text x="${X(g)}" y="${H - 6}" text-anchor="middle">${g}</text>`; });
+  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(1)}" y2="${Y(1)}" stroke="#FF5AC8" stroke-dasharray="4 4"/><text x="${W - m.r}" y="${Y(1) - 5}" text-anchor="end" style="fill:#FF5AC8">A*</text>`;
+  ['seeded', 'random'].forEach((k, i) => {
+    const on = k === state.run;
+    const pts = series[i].map((v, g) => `${X(g).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+    s += `<polyline points="${pts}" fill="none" stroke="${on ? '#FFC24A' : '#97A3BB'}" stroke-width="${on ? 2.4 : 1.4}" ${on ? '' : 'stroke-dasharray="5 4" opacity=".7"'}/>`;
+  });
+  const cur = series[state.run === 'seeded' ? 0 : 1][state.gen];
+  s += `<line x1="${X(state.gen)}" x2="${X(state.gen)}" y1="${m.t}" y2="${H - m.b}" stroke="rgba(255,255,255,.35)"/>`;
+  s += `<circle cx="${X(state.gen)}" cy="${Y(cur)}" r="5" fill="#FFC24A" stroke="#000" stroke-width="1.5"/>`;
+  if (cur > hi) s += `<text x="${Math.min(X(state.gen) + 8, W - 130)}" y="${m.t + 12}" style="fill:#FFC24A">above ${hi.toFixed(2)}</text>`;
+  chart.innerHTML = s;
+  chart.dataset.l = m.l;
+  chart.dataset.r = m.r;
+}
+chart.addEventListener('click', e => {
+  const r = chart.getBoundingClientRect(), l = +chart.dataset.l, rr = +chart.dataset.r;
+  const g = Math.round((e.clientX - r.left - l) / (r.width - l - rr) * 150);
+  setGen(Math.max(0, Math.min(150, g)));
+});
+
+// ---------- results table ----------
+function resultsTable() {
+  const head = '<tr><th>Case</th><th>Method</th><th>Cost</th><th>vs A*</th><th>Length (km)</th><th>Energy (kJ)</th><th>Shadow (km)</th><th>Steep cells</th></tr>';
+  const rows = CASES.map(c => {
+    const d = state.data[c];
+    const ms = [['Straight line', d.straight], ['A*', d.astar], ['GA, started from A*', d.ga_seeded], ['GA, random start', d.ga_random]];
+    return `<tr class="case"><td colspan="8">${esc(c)}: ${esc(d.route)} (${fmt(d.straight_km, 1)} km apart)</td></tr>` + ms.map(([n, m], i) => {
+      const vs = (m.cost / d.astar.cost - 1) * 100;
+      return `<tr class="${i > 1 ? 'gar' : ''}"><td></td><td>${n}</td><td class="num">${fmt(m.cost)}</td><td class="num">${i === 1 ? '–' : (vs > 0 ? '+' : '') + fmt(vs, 1) + ' %'}</td><td class="num">${fmt(m.length_km, 2)}</td><td class="num">${fmt(m.energy_kJ)}</td><td class="num">${fmt(m.psr_km, 2)}</td><td class="num">${m.obstacle_cells}</td></tr>`;
+    }).join('');
+  }).join('');
+  $('results').innerHTML = head + rows;
+}
+
+// ---------- controls ----------
+function setGen(g) {
+  state.gen = g;
+  stats();
+  draw();
+  drawChart();
+}
+function setCase(c) {
+  state.cs = c;
+  state.astar = pairs(state.data[c].astar_path);
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.c === c));
+  runNote();
+  fitCanvas();
+  setGen(state.playing ? 0 : 150);
+}
+function setRun(r) {
+  state.run = r;
+  document.querySelectorAll('#runSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.run === r));
+  runNote();
+  setGen(state.gen);
+}
+function runNote() {
+  const d = state.data[state.cs], run = d.runs[state.run];
+  $('runNote').textContent = `${MOVES_NAME[state.run]}: replay of seed ${run.seed}, the best of 3 recorded runs. ` +
+    (state.run === 'seeded' ? 'Generation 0 already holds 4 A* paths turned into waypoints.' : 'Generation 0 is 150 random paths around the straight line.');
+}
+let last = 0, acc = 0;
+function tick(t) {
+  if (!state.playing) return;
+  const dt = last ? (t - last) / 1000 : 0;
+  last = t;
+  acc += dt * +$('speed').value;
+  if (acc >= 1) {
+    const g = Math.min(150, state.gen + Math.floor(acc));
+    acc %= 1;
+    setGen(g);
+    if (g >= 150) { play(false); return; }
+  }
+  requestAnimationFrame(tick);
+}
+function play(on) {
+  state.playing = on;
+  $('playBtn').textContent = on ? 'Pause' : 'Play';
+  if (on) {
+    if (state.gen >= 150) setGen(0);
+    last = 0; acc = 0;
+    requestAnimationFrame(tick);
+  }
+}
+$('playBtn').addEventListener('click', () => play(!state.playing));
+$('prevBtn').addEventListener('click', () => { play(false); setGen(Math.max(0, state.gen - 1)); });
+$('nextBtn').addEventListener('click', () => { play(false); setGen(Math.min(150, state.gen + 1)); });
+$('slider').addEventListener('input', e => { play(false); setGen(+e.target.value); });
+document.querySelectorAll('#runSeg button').forEach(b => b.addEventListener('click', () => setRun(b.dataset.run)));
+document.querySelectorAll('#legend button').forEach(b => b.addEventListener('click', () => {
+  const k = b.dataset.k;
+  state.show[k] = !state.show[k];
+  b.setAttribute('aria-pressed', state.show[k]);
+  draw();
+}));
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,select,textarea')) return;
+  if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); play(!state.playing); }
+});
+const ro = new ResizeObserver(() => { fitCanvas(); drawChart(); });
+ro.observe(stage);
+ro.observe(chart);
+
+// ---------- load ----------
+Promise.all(CASES.map(c => fetch(`data/${c}.json`).then(r => { if (!r.ok) throw new Error(c); return r.json(); })))
+  .then(list => {
+    list.forEach(d => { state.data[d.case] = d; });
+    CASES.forEach(c => {
+      const img = new Image();
+      img.onload = () => { if (c === state.cs) draw(); };
+      img.src = `img/${c}.jpg`;
+      state.imgs[c] = img;
+    });
+    $('tabs').innerHTML = CASES.map(c => {
+      const d = state.data[c];
+      return `<button class="tab" role="tab" type="button" data-c="${c}" aria-selected="false"><b>${c}</b><span>${esc(d.route)} · ${fmt(d.straight_km, 1)} km</span></button>`;
+    }).join('');
+    document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { play(false); setCase(t.dataset.c); }));
+    $('loading').hidden = true;
+    $('app').hidden = false;
+    resultsTable();
+    setCase('TC1');
+  })
+  .catch(() => { $('loading').textContent = 'The replay data could not be loaded. Open this page through a web server (GitHub Pages or python -m http.server), not as a local file.'; });
+}
+</script>
+</body>
+</html>
