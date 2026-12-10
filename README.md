@@ -55,6 +55,40 @@ Landing Site Navigator (`docs/data/sites.json`).
 | TC2 | Haworth rim (86.54001° S, 1.37588° W) | Malapert massif (85.98451° S, 2.23948° E) | 18.3 km |
 | TC3 | Shackleton rim | Haworth rim | 111.0 km |
 
+## Results
+
+Every case was run 3 times per GA version (population 150, 150 generations).
+"Best cost" is the best of the 3 runs; lower is better.
+
+| Case | Route | Method | Best cost | Mean cost ± std | Length (km) | Energy (kJ) | PSR (km) | Obstacle cells | Max slope (deg) | Runtime (s) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| TC1 | de Gerlache rim → Shackleton rim | Straight line | 147570 |  | 41.85 | 4686 | 5.35 | 18 | 23.9 |  |
+| TC1 | de Gerlache rim → Shackleton rim | A* | 55210 |  | 46.38 | 4557 | 0.0 | 0 | 18.6 | 0.1 |
+| TC1 | de Gerlache rim → Shackleton rim | GA (A*-seeded) | 52818 | 52878 ± 45 | 43.45 | 4378 | 0.0 | 0 | 18.3 | 3.5 |
+| TC1 | de Gerlache rim → Shackleton rim | GA (random init) | 52802 | 52824 ± 29 | 43.39 | 4396 | 0.0 | 0 | 18.3 | 3.5 |
+| TC2 | Haworth rim → Malapert massif | Straight line | 80830 |  | 18.75 | 2977 | 0.18 | 11 | 22.9 |  |
+| TC2 | Haworth rim → Malapert massif | A* | 26923 |  | 20.8 | 3082 | 0.0 | 0 | 19.9 | 0.0 |
+| TC2 | Haworth rim → Malapert massif | GA (A*-seeded) | 26061 | 26064 ± 2 | 19.96 | 3018 | 0.0 | 0 | 19.9 | 3.0 |
+| TC2 | Haworth rim → Malapert massif | GA (random init) | 26057 | 26058 ± 1 | 19.96 | 3018 | 0.0 | 0 | 19.9 | 3.0 |
+| TC3 | Shackleton rim → Haworth rim | Straight line | 488700 |  | 112.52 | 11627 | 18.71 | 67 | 25.6 |  |
+| TC3 | Shackleton rim → Haworth rim | A* | 150563 |  | 116.71 | 11865 | 17.06 | 0 | 20.0 | 1.3 |
+| TC3 | Shackleton rim → Haworth rim | GA (A*-seeded) | 147256 | 147306 ± 49 | 114.33 | 11575 | 17.36 | 0 | 20.0 | 4.3 |
+| TC3 | Shackleton rim → Haworth rim | GA (random init) | 147259 | 152761 ± 3900 | 114.58 | 11601 | 17.43 | 0 | 20.0 | 4.0 |
+
+- The straight line crosses 11–67 cells steeper than 20° in every case; A* and
+  the GA cross none.
+- The GA reaches 2.2–4.3 % lower cost than A*, with paths 2.0–6.3 % shorter,
+  because its waypoint segments are not limited to 8 grid directions.
+
+![Convergence of all three cases](results/summary_convergence.png)
+
+| TC1 | TC2 | TC3 |
+|---|---|---|
+| ![TC1 path map](results/TC1/path_map_TC1.png) | ![TC2 path map](results/TC2/path_map_TC2.png) | ![TC3 path map](results/TC3/path_map_TC3.png) |
+
+Yellow: GA, magenta: A*, dashed cyan: straight line, red: slope > 20°,
+blue: permanently shadowed regions, green triangle: start, red star: goal.
+
 ## Output (`results/`)
 
 | File | Content |
