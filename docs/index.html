@@ -7,118 +7,203 @@
 <meta name="description" content="Replay of a genetic algorithm planning lunar rover paths between south pole landing sites on real NASA LRO LOLA terrain, compared with A* and the straight line.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 /* VOICE  work, shown to a professor: a mission console replaying the GA
-   IDEA   sibling of the Lunar Landing Site Navigator: same night-sky console, glass panels with corner ticks
+   IDEA   sibling of the Lunar Landing Site Navigator: same animated night sky, Cinzel titles, rounded glass, bottom dock
    PICTURE the real terrain map with the evolving path, large, with its convergence curve beside it
    COLOUR space #03050B, glass navy, sun yellow = GA, magenta = A*, cyan = straight line, red = steep, blue = shadow
-   TYPE   Inter throughout, tabular figures for every number
-   LAYOUT top bar, case tabs, map left + live numbers and curve right; stacks to map, controls, numbers on a phone */
-:root{color-scheme:dark;--space:#03050B;--glass:rgba(12,20,38,.78);--edge:rgba(125,165,230,.22);--edge-hi:rgba(125,165,230,.5);--text:#E8EEF7;--muted:#97A3BB;--faint:#5B6782;--ga:#FFC24A;--astar:#FF5AC8;--line:#45D6E8;--steep:#FF5A4E;--psr:#4F8BFF;--go:#3DDC97}
+   TYPE   Cinzel for titles, Inter for text, tabular figures for every number
+   LAYOUT top bar, hero, case cards, map left + live numbers and curve right, results, method; dock at the bottom */
+:root{color-scheme:dark;--space:#03050B;--glass:linear-gradient(180deg,rgba(16,26,52,.66),rgba(7,12,26,.74));--glass-2:rgba(18,28,54,.55);
+  --edge:rgba(140,180,255,.18);--edge-hi:rgba(140,190,255,.45);--text:#E8EEF7;--muted:#97A3BB;--faint:#5B6782;
+  --ga:#FFC24A;--astar:#FF5AC8;--line:#45D6E8;--steep:#FF5A4E;--psr:#4F8BFF;--go:#3DDC97;--earth:#4FB3FF;
+  --display:"Cinzel",Georgia,serif;--body:"Inter",system-ui,"Segoe UI",sans-serif;--dock-h:64px}
 *{box-sizing:border-box;min-width:0}
-html{background:var(--space)}
-body{margin:0;color:var(--text);font:16px/1.55 Inter,system-ui,"Segoe UI",sans-serif;background:radial-gradient(1400px 700px at 85% -20%,#12224a 0%,rgba(3,5,11,0) 55%),radial-gradient(900px 600px at -10% 110%,#0d1838 0%,rgba(3,5,11,0) 60%),var(--space);background-attachment:fixed;overflow-x:clip}
+html{background:var(--space);scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;color:var(--text);font:16px/1.55 var(--body);letter-spacing:.005em;background:transparent;overflow-x:clip;
+  padding-bottom:calc(var(--dock-h) + 40px + env(safe-area-inset-bottom,0px))}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;display:block;background:#02040a}
 a{color:var(--line)}
 button,select,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--line);outline-offset:2px}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
-.wrap{max-width:1360px;margin:0 auto;padding:14px clamp(16px,3vw,32px) 48px}
-.glass{position:relative;background:var(--glass);border:1px solid var(--edge);border-radius:6px}
-.glass::before,.glass::after{content:"";position:absolute;width:14px;height:14px;pointer-events:none;border:solid var(--edge-hi)}
-.glass::before{top:-1px;left:-1px;border-width:2px 0 0 2px;border-top-left-radius:6px}
-.glass::after{bottom:-1px;right:-1px;border-width:0 2px 2px 0;border-bottom-right-radius:6px}
-.top{display:flex;align-items:center;gap:14px 24px;flex-wrap:wrap;padding:8px 0 16px;border-bottom:1px solid var(--edge);margin-bottom:16px}
-.top .mark{margin-right:auto}
-.top h1{font-size:clamp(1.6rem,3vw,2.3rem);font-weight:700;letter-spacing:-.01em;line-height:1.1;margin:0}
-.top p{margin:4px 0 0;color:var(--muted);font-size:.98rem}
-.links{display:flex;gap:10px;flex-wrap:wrap}
-.links a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--edge);border-radius:4px;background:rgba(8,14,28,.6);color:var(--text);text-decoration:none;font-weight:500;font-size:.95rem}
+.wrap{max-width:1360px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+h1,h2,h3{font-family:var(--display);font-weight:600;letter-spacing:.03em;line-height:1.15;margin:0}
+.glass{position:relative;background:var(--glass);border:1px solid var(--edge);border-radius:20px;
+  box-shadow:0 18px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.04);backdrop-filter:blur(6px)}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:30;backdrop-filter:blur(12px);background:linear-gradient(180deg,rgba(3,5,11,.82),rgba(3,5,11,.35));
+  border-bottom:1px solid rgba(140,180,255,.08)}
+.topbar .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:68px;padding-top:8px;padding-bottom:8px}
+.brand{display:flex;align-items:center;gap:11px;margin-right:auto;color:var(--text);text-decoration:none}
+.brand svg{width:40px;height:26px;flex:none}
+.brand b{display:block;font:600 1.08rem var(--display);letter-spacing:.05em}
+.brand small{display:block;color:var(--muted);font-size:.78rem}
+.links{display:flex;gap:8px;flex-wrap:wrap}
+.links a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:1px solid var(--edge);border-radius:12px;
+  background:rgba(8,14,30,.55);color:var(--text);text-decoration:none;font-size:.92rem}
 .links a:hover{border-color:var(--edge-hi)}
-.tabs{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px}
-.tab{flex:1 0 220px;text-align:left;padding:10px 14px;min-height:56px;border:1px solid var(--edge);border-radius:6px;background:rgba(8,14,28,.55);cursor:pointer}
-.tab b{display:block;font-size:1rem}
-.tab span{color:var(--muted);font-size:.85rem}
-.tab[aria-selected=true]{border-color:var(--ga);background:rgba(255,194,74,.08)}
-.tab[aria-selected=true] b{color:var(--ga)}
+.links a.gold{border-color:rgba(255,194,74,.55);color:#FFD27A}
+.links svg{width:16px;height:16px;flex:none}
+
+/* hero */
+.hero{min-height:calc(100vh - 68px - var(--dock-h) - 40px);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:40px 0 30px}
+.eyebrow{display:inline-block;font-size:.72rem;letter-spacing:.26em;text-transform:uppercase;color:#9FC3FF;padding:7px 16px;
+  border-radius:999px;border:1px solid rgba(125,165,230,.34);background:rgba(20,40,90,.28)}
+.hero h1{font-size:clamp(2.2rem,5.4vw,4.1rem);letter-spacing:.06em;margin:22px 0 0;text-shadow:0 0 40px rgba(160,190,255,.25)}
+.hero .gold{display:block;font:600 clamp(1.05rem,2.5vw,1.9rem) var(--display);letter-spacing:.2em;color:#FFC86A;margin-top:12px;
+  text-shadow:0 0 26px rgba(255,194,74,.35)}
+.hero p{max-width:640px;margin:22px auto 0;color:#C3CDE0;font-size:1.08rem;text-shadow:0 1px 10px #02040a,0 0 2px #02040a}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+.cta a{display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:0 22px 0 8px;border-radius:999px;text-decoration:none;
+  font-weight:600;color:#fff;border:1px solid var(--edge-hi);background:rgba(8,14,30,.55)}
+.cta a i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.08);font-style:normal}
+.cta a.primary{background:linear-gradient(180deg,#4F9BFF,#2D6FE0);border-color:#7DB6FF;box-shadow:0 0 30px rgba(79,155,255,.45)}
+.cta a.primary i{background:#fff;color:#2D6FE0}
+.facts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:34px}
+.fact{padding:10px 16px;border-radius:14px;border:1px solid var(--edge);background:rgba(8,14,30,.5);text-align:left;min-width:150px}
+.fact small{display:block;color:var(--muted);font-size:.74rem;letter-spacing:.08em}
+.fact b{font:600 1.1rem var(--display);letter-spacing:.03em}
+.fact b.g{color:var(--go)}
+
+/* sections */
+section.band{margin-top:56px}
+.sec-title{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.sec-title h2{font-size:clamp(1.35rem,2.4vw,1.7rem)}
+.sec-title p{margin:0;color:var(--muted);font-size:.9rem;max-width:75ch}
+
+/* case cards */
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.tab{text-align:left;padding:14px 16px;min-height:64px;border:1px solid var(--edge);border-radius:16px;background:var(--glass-2);cursor:pointer;position:relative}
+.tab:hover{border-color:var(--edge-hi)}
+.tab b{display:inline-block;font:600 .78rem var(--body);letter-spacing:.14em;color:var(--muted);margin-bottom:4px}
+.tab .r{display:block;font:600 1.05rem var(--display);letter-spacing:.03em;color:var(--text)}
+.tab .k{position:absolute;top:13px;right:14px;font-size:.82rem;color:var(--muted)}
+.tab[aria-selected=true]{border-color:var(--ga);box-shadow:0 0 0 1px var(--ga),0 0 26px rgba(255,194,74,.16)}
+.tab[aria-selected=true] b{color:#1a1205;background:var(--ga);padding:1px 8px;border-radius:4px;letter-spacing:.1em}
+
+/* console */
 .main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
-.mapbox{padding:12px}
-.stage{position:relative;display:flex;justify-content:center;background:#05080f;border-radius:4px;overflow:hidden}
+.mapbox{padding:14px}
+.stage{position:relative;display:flex;justify-content:center;background:#05080f;border-radius:12px;overflow:hidden}
 canvas{display:block;max-width:100%}
-.hud{position:absolute;top:10px;left:12px;pointer-events:none;text-shadow:0 1px 6px #000,0 0 2px #000}
-.hud small{display:block;color:#c9d3e6;font-size:.8rem}
-.hud b{font-size:1.5rem;font-weight:600}
-.legend{display:flex;flex-wrap:wrap;gap:6px 8px;margin:10px 0 2px}
-.chip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--edge);border-radius:18px;background:rgba(8,14,28,.6);font-size:.85rem;cursor:pointer;user-select:none}
+.hud{position:absolute;top:10px;left:12px;pointer-events:none;text-shadow:0 1px 6px #000,0 0 2px #000;padding:6px 12px;border-radius:12px;
+  background:rgba(3,5,11,.45);border:1px solid rgba(140,180,255,.15)}
+.hud small{display:block;color:#c9d3e6;font-size:.7rem;letter-spacing:.2em;text-transform:uppercase}
+.hud b{font:600 1.6rem var(--display)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 8px;margin:12px 0 2px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 13px;border:1px solid var(--edge);border-radius:999px;
+  background:rgba(8,14,28,.6);font-size:.85rem;color:var(--muted);cursor:pointer;user-select:none}
+.chip[aria-pressed=true]{color:var(--text);border-color:var(--edge-hi);background:rgba(79,179,255,.10)}
 .chip i{width:18px;height:4px;border-radius:2px;display:inline-block}
-.chip[aria-pressed=false]{opacity:.45}
-.chip.static{cursor:default}
-.chip.static i{height:12px;width:12px;border-radius:2px;opacity:.85}
-.play{display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:10px}
-.btn{min-height:44px;min-width:44px;padding:0 14px;border:1px solid var(--edge);border-radius:4px;background:rgba(8,14,28,.75);cursor:pointer;font-weight:600}
+.chip[aria-pressed=true] i{box-shadow:0 0 8px currentColor}
+.chip[aria-pressed=false]{opacity:.55}
+.chip.static{cursor:default;color:var(--text)}
+.chip.static i{height:12px;width:12px;border-radius:3px;opacity:.85}
+.play{display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:12px}
+.btn{min-height:44px;min-width:44px;padding:0 14px;border:1px solid var(--edge);border-radius:999px;background:rgba(8,14,28,.75);cursor:pointer;font-weight:600}
 .btn:hover{border-color:var(--edge-hi)}
-.btn.primary{background:var(--ga);color:#141006;border-color:var(--ga);min-width:92px}
+.btn.primary{background:var(--ga);color:#141006;border-color:var(--ga);min-width:96px;box-shadow:0 0 22px rgba(255,194,74,.3)}
 input[type=range]{width:100%;accent-color:var(--ga);height:44px}
-select{min-height:44px;padding:0 10px;border:1px solid var(--edge);border-radius:4px;background:#0a1222}
+select{min-height:44px;padding:0 12px;border:1px solid var(--edge);border-radius:999px;background:#0a1222}
 .side{display:grid;gap:16px}
-.panel{padding:16px}
-.panel h2{font-size:1.05rem;font-weight:600;margin:0 0 10px}
-.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--edge);border-radius:6px;overflow:hidden}
-.seg button{min-height:44px;border:0;background:transparent;cursor:pointer;font-weight:500;font-size:.92rem;padding:4px 8px}
-.seg button+button{border-left:1px solid var(--edge)}
-.seg button[aria-pressed=true]{background:rgba(255,194,74,.14);color:var(--ga)}
-.note{color:var(--muted);font-size:.85rem;margin:8px 0 0}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--edge);border:1px solid var(--edge);border-radius:6px;overflow:hidden}
-.stat{background:#0a1222;padding:10px 12px}
-.stat small{display:block;color:var(--muted);font-size:.78rem}
+.panel{padding:18px}
+.panel h2{font-size:1.08rem;margin:0 0 12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--edge);border-radius:12px;overflow:hidden;background:rgba(8,14,28,.5);padding:3px;gap:3px}
+.seg button{min-height:42px;border:0;border-radius:9px;background:transparent;cursor:pointer;font-weight:500;font-size:.92rem;padding:4px 8px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--ga);color:#1a1205;font-weight:600}
+.note{color:var(--muted);font-size:.85rem;margin:10px 0 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:rgba(8,14,30,.55);border:1px solid var(--edge);border-radius:12px;padding:10px 12px}
+.stat small{display:block;color:var(--muted);font-size:.74rem;letter-spacing:.06em}
 .stat b{display:block;font-size:1.3rem;font-weight:600;line-height:1.3}
-.stat .sub{display:block;color:var(--faint);font-size:.78rem}
+.stat .sub{display:block;color:var(--faint);font-size:.76rem}
 .good{color:var(--go)}
 .bad{color:var(--steep)}
 .fig{position:relative;height:230px}
 .fig svg{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
 .fig text{font:12px Inter,sans-serif;fill:var(--muted)}
-section.band{margin-top:28px}
-section.band h2{font-size:1.4rem;font-weight:600;margin:0 0 6px}
-section.band>p{color:var(--muted);margin:0 0 14px;max-width:75ch}
-.scroll{overflow-x:auto}
+
+/* results + method */
+.scroll{overflow-x:auto;padding:6px 8px}
 table{border-collapse:collapse;width:100%;font-size:.92rem}
-th,td{padding:8px 10px;border-bottom:1px solid var(--edge);text-align:right}
-th{color:var(--muted);font-weight:500;font-size:.82rem;vertical-align:bottom}
+th,td{padding:9px 10px;border-bottom:1px solid var(--edge);text-align:right}
+th{color:var(--muted);font-weight:500;font-size:.78rem;letter-spacing:.06em;vertical-align:bottom}
 th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
-tr.case td{background:rgba(255,255,255,.03);color:var(--ga);font-weight:600;text-align:left}
+tr:last-child td{border-bottom:0}
+td:not([colspan]){white-space:nowrap}
+tr.case td{background:rgba(79,179,255,.06);color:var(--ga);font:600 .98rem var(--display);letter-spacing:.03em;text-align:left;padding-top:12px}
 tr.gar td{color:#fff}
 tr.gar td:nth-child(2){color:var(--ga)}
 .how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.how h3{font-size:1.02rem;margin:0 0 8px;font-weight:600}
+.how h3{font-size:1.1rem;margin:0 0 10px;color:#fff}
 .how p,.how li{color:#c9d3e6;font-size:.94rem}
 .how ul{margin:0;padding-left:18px}
+.how li::marker{color:var(--ga)}
 .how p{margin:0 0 8px}
 .gene{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px}
-.gene span{padding:4px 8px;border:1px solid var(--edge);border-radius:3px;font-size:.82rem;background:#0a1222;white-space:nowrap}
+.gene span{padding:4px 9px;border:1px solid var(--edge);border-radius:8px;font-size:.82rem;background:rgba(8,14,30,.6);white-space:nowrap}
 .gene span.fix{border-color:var(--ga);color:var(--ga)}
 .eq{font-size:1.02rem;font-weight:600;color:#fff;margin:4px 0 8px;white-space:nowrap;overflow-x:auto}
-footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--edge);color:var(--muted);font-size:.88rem}
+footer{margin-top:40px;padding:18px 20px;color:var(--muted);font-size:.86rem}
 footer p{margin:4px 0}
 #loading{padding:40px;text-align:center;color:var(--muted)}
-@media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}.how{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.play{grid-template-columns:auto auto auto minmax(0,1fr)}.play select{grid-column:1/-1}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}th,td{padding:6px 5px}.tab{flex-basis:200px}}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* bottom dock */
+.dock{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:2px;
+  height:var(--dock-h);padding:0 8px;border-radius:999px;border:1px solid var(--edge-hi);
+  background:linear-gradient(180deg,rgba(16,26,52,.78),rgba(7,12,26,.86));backdrop-filter:blur(12px);box-shadow:0 10px 40px rgba(0,0,0,.5),0 0 30px rgba(60,100,200,.18)}
+.dock a{display:flex;align-items:center;justify-content:center;min-height:46px;padding:0 16px;border-radius:999px;color:var(--muted);text-decoration:none;
+  font:500 1rem var(--display);letter-spacing:.05em;white-space:nowrap}
+.dock a:hover{color:var(--text);background:rgba(125,165,230,.08)}
+.dock a.on{color:var(--text);background:rgba(79,179,255,.14);box-shadow:inset 0 -2px 0 var(--earth)}
+.dock a.home{width:46px;padding:0}
+.dock a.home svg{width:18px;height:18px}
+
+@media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}.how{grid-template-columns:minmax(0,1fr)}.tabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);overflow-x:auto}}
+@media(max-width:600px){.play{grid-template-columns:auto auto auto minmax(0,1fr)}.play select{grid-column:1/-1}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  table{font-size:13px}th,td{padding:6px 5px}.brand small{display:none}.links a span{display:none}.links a{padding:0 11px}.topbar .wrap{flex-wrap:nowrap;min-height:60px}.links{flex-wrap:nowrap;flex:none}.brand b{font-size:.9rem;line-height:1.25}.brand svg{width:32px}
+  .dock{gap:0;padding:0 4px}.dock a{padding:0 10px;font-size:.9rem}.hero{min-height:auto;padding-top:48px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div class="mark">
-      <h1>Lunar Rover GA Path Planner</h1>
-      <p>A genetic algorithm plans rover routes between lunar south pole landing sites on real NASA LRO LOLA terrain.</p>
-    </div>
-    <nav class="links">
-      <a href="https://github.com/EngHlaa46/lunar-rover-ga-path-planner">Code on GitHub</a>
-      <a href="https://enghlaa46.github.io/lunar-landing-site-navigator/">Landing Site Navigator</a>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#home">
+      <svg viewBox="0 0 40 26" aria-hidden="true"><ellipse cx="20" cy="13" rx="17" ry="4.4" fill="none" stroke="#9FC3FF" stroke-width="1.3" transform="rotate(-14 20 13)"/><circle cx="20" cy="13" r="7" fill="#C9D3E6"/><circle cx="17.6" cy="10.6" r="2.2" fill="#fff" opacity=".6"/><circle cx="23" cy="15.5" r="1.3" fill="#8F9CB5"/></svg>
+      <span><b>Lunar Rover GA Path Planner</b><small>CS3501 · Track A · Genetic algorithms</small></span>
+    </a>
+    <nav class="links" aria-label="Project links">
+      <a href="https://github.com/EngHlaa46/lunar-rover-ga-path-planner"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.67.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg><span>Code on GitHub</span></a>
+      <a class="gold" href="https://enghlaa46.github.io/lunar-landing-site-navigator/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><ellipse cx="12" cy="12" rx="10" ry="3.4" transform="rotate(-18 12 12)"/></svg><span>Landing Site Navigator</span></a>
     </nav>
-  </header>
+  </div>
+</header>
 
+<div class="wrap">
+  <section class="hero" id="home">
+    <div class="eyebrow">NASA LRO LOLA terrain · Lunar south pole</div>
+    <h1>Evolve the Path</h1>
+    <span class="gold">across the lunar south pole</span>
+    <p>A genetic algorithm plans rover routes between lunar south pole landing sites on real NASA LRO LOLA terrain. Watch 150 generations of paths improve and compare them with A* and the straight line.</p>
+    <div class="cta">
+      <a class="primary" href="#replay" id="ctaPlay"><i>&#9654;</i>Watch the replay</a>
+      <a href="#how"><i>?</i>How the GA works</a>
+    </div>
+    <div class="facts">
+      <div class="fact"><small>Test routes</small><b>3 · 18 to 111 km</b></div>
+      <div class="fact"><small>Each GA run</small><b>150 paths × 150 gens</b></div>
+      <div class="fact"><small>A*-seeded GA vs A*</small><b class="g">2.2 to 4.3 % cheaper</b></div>
+    </div>
+  </section>
+
+  <section class="band" id="replay">
+  <div class="sec-title"><h2>GA replay</h2><p>Pick a route, then press Play. Every frame is a recorded generation of the real run.</p></div>
   <div class="tabs" role="tablist" id="tabs"></div>
 
   <div id="loading">Loading the recorded GA runs…</div>
@@ -169,16 +254,15 @@ footer p{margin:4px 0}
       </div>
     </div>
   </div>
+  </section>
 
-  <section class="band">
-    <h2>Results of the three test cases</h2>
-    <p>Best of 3 GA runs per version, population 150, 150 generations. Cost is the fitness value: lower is better. Steep cells are cells steeper than 20° that the path crosses.</p>
+  <section class="band" id="results-sec">
+    <div class="sec-title"><h2>Results of the three test cases</h2><p>Best of 3 GA runs per version, population 150, 150 generations. Cost is the fitness value: lower is better. Steep cells are cells steeper than 20° that the path crosses.</p></div>
     <div class="glass scroll"><table id="results"></table></div>
   </section>
 
-  <section class="band">
-    <h2>How the GA works</h2>
-    <p>Each candidate path is a chromosome; the population of 150 paths improves by selection, crossover and mutation for 150 generations.</p>
+  <section class="band" id="how">
+    <div class="sec-title"><h2>How the GA works</h2><p>Each candidate path is a chromosome; the population of 150 paths improves by selection, crossover and mutation for 150 generations.</p></div>
     <div class="how">
       <div class="glass panel">
         <h3>Chromosome</h3>
@@ -210,12 +294,147 @@ footer p{margin:4px 0}
     </div>
   </section>
 
-  <footer>
+  <footer class="glass">
     <p>Terrain: NASA LRO LOLA LDEM_80S_80MPP_ADJ (elevation) and LPSR_80S_20MPP_ADJ (permanent shadow), <a href="https://pgda.gsfc.nasa.gov/products/90">NASA PGDA product 90</a> (Barker et al. 2023, Planetary Science Journal 4, 183). Site coordinates from the <a href="https://enghlaa46.github.io/lunar-landing-site-navigator/">Lunar Landing Site Navigator</a> (NASA Space Apps Challenge 2026).</p>
     <p>Every path and number on this page comes from the recorded runs of <a href="https://github.com/EngHlaa46/lunar-rover-ga-path-planner/blob/main/lunar_rover_ga.py">lunar_rover_ga.py</a>. CS3501 Introduction to Artificial Intelligence, Track A.</p>
   </footer>
 </div>
+<nav class="dock" aria-label="Sections">
+  <a class="home on" href="#home" aria-label="Top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5"/></svg></a>
+  <a href="#replay">Replay</a><a href="#results-sec">Results</a><a href="#how">How it works</a>
+</nav>
 
+<script>
+/* Animated night sky, adapted from the Lunar Landing Site Navigator (same team): nebula, three star
+   layers with twinkle, rare shooting stars, and a stylised solar system behind the title that fades
+   out once you scroll to the data. Purely decorative: it shows no data. Still frame with reduce motion. */
+{
+const SKY = {w: 0, h: 0, dpr: 1, layers: [], meteors: [], planets: [], belt: [], ringA: 1, still: false, raf: 0, t0: 0};
+const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const cv = document.getElementById('sky');
+function build() {
+  const dpr = SKY.dpr = Math.min(2, devicePixelRatio || 1), w = SKY.w = Math.max(320, innerWidth), h = SKY.h = Math.max(320, innerHeight);
+  cv.width = w * dpr; cv.height = h * dpr; SKY.c = cv.getContext('2d');
+  const r = rng(7);
+  const nb = document.createElement('canvas'); nb.width = Math.ceil(w * 1.2); nb.height = Math.ceil(h * 1.2);
+  const g = nb.getContext('2d');
+  const blob = (x, y, rad, col, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+    gr.addColorStop(0, col.replace('A', a)); gr.addColorStop(1, col.replace('A', 0)); g.fillStyle = gr; g.fillRect(0, 0, nb.width, nb.height); };
+  const M = Math.max(w, h);
+  blob(nb.width * .78, nb.height * .12, M * .55, 'rgba(40,80,190,A)', .42);
+  blob(nb.width * .12, nb.height * .95, M * .5, 'rgba(90,50,160,A)', .30);
+  blob(nb.width * .55, nb.height * .55, M * .35, 'rgba(20,110,170,A)', .16);
+  blob(nb.width * .3, nb.height * .25, M * .25, 'rgba(255,170,70,A)', .06);
+  SKY.nebula = nb;
+  SKY.layers = [[w * h / 1500, .5, .9, .15], [w * h / 6000, .8, 1.3, .35], [w * h / 26000, 1.1, 2, .7]].map(([n, s0, s1, depth]) => {
+    const lc = document.createElement('canvas'); lc.width = Math.ceil(w + 80); lc.height = Math.ceil(h + 80);
+    const x = lc.getContext('2d'), tw = [];
+    for (let k = 0; k < n; k++) {
+      const px = r() * lc.width, py = r() * lc.height, m = r(), size = s0 + (s1 - s0) * m * m;
+      const col = m > .93 ? '#ffe2b0' : m > .82 ? '#cfe3ff' : '#ffffff';
+      x.globalAlpha = .25 + r() * .7; x.fillStyle = col; x.beginPath(); x.arc(px, py, size, 0, 6.283); x.fill();
+      if (depth > .3 && m > .7) tw.push({px, py, size: size * 1.6, col, ph: r() * 6.28, sp: .6 + r() * 1.6});
+    }
+    return {cv: lc, depth, tw};
+  });
+  // stylised solar system (not to scale, no data)
+  SKY.planets = [[.16, 2.2, '#d8cfc4', '#7d746b', .24], [.23, 3.6, '#ffe2b0', '#b48a4a', .62], [.31, 3.9, '#9fd8ff', '#2a6fd0', 1],
+    [.39, 3, '#ff9d72', '#a8442a', 1.88], [.56, 9.5, '#f3d6b0', '#a87a52', 11.9], [.70, 8, '#f6e3b4', '#b8955a', 29.5, 1],
+    [.83, 5.4, '#c9f6ff', '#4fb0c6', 84], [.95, 5.2, '#8fb4ff', '#2f4fc8', 165]]
+    .map(([o, s, c0, c1, per, ring]) => ({o, s, c: [c0, c1], p: per, ring, th: r() * 6.283}));
+  SKY.belt = Array.from({length: Math.round(Math.min(420, w * .35))}, () => ({o: .45 + r() * .06, th: r() * 6.283, a: .15 + r() * .45, s: .4 + r() * .8}));
+}
+function geom() {
+  const {w, h} = SKY, A = Math.min(w * .47, h * 1.05), B = A * .30, rot = -.13;
+  return {cx: w / 2, cy: h * .5 - scrollY * .35, A, B, cs: Math.cos(rot), sn: Math.sin(rot)};
+}
+const orbitPt = (G, o, th) => { const ex = Math.cos(th) * G.A * o, ey = Math.sin(th) * G.B * o; return [G.cx + ex * G.cs - ey * G.sn, G.cy + ex * G.sn + ey * G.cs]; };
+function planet(c, x, y, rad, pl, sx, sy, alpha) {
+  const lx = sx - x, ly = sy - y, L = Math.hypot(lx, ly) || 1, hx = x + lx / L * rad * .45, hy = y + ly / L * rad * .45;
+  const ring = (a0, a1, k) => { c.save(); c.globalAlpha = alpha * k; c.strokeStyle = 'rgba(240,220,170,.9)'; c.lineWidth = Math.max(1, rad * .28);
+    c.beginPath(); c.ellipse(x, y, rad * 2.1, rad * .62, -.35, a0, a1); c.stroke(); c.restore(); };
+  if (pl.ring) ring(Math.PI, 2 * Math.PI, .75);
+  const g = c.createRadialGradient(hx, hy, rad * .1, x, y, rad * 1.05);
+  g.addColorStop(0, pl.c[0]); g.addColorStop(.7, pl.c[1]); g.addColorStop(1, 'rgba(5,8,16,1)');
+  c.globalAlpha = alpha; c.fillStyle = g; c.beginPath(); c.arc(x, y, rad, 0, 6.283); c.fill();
+  if (pl.ring) ring(0, Math.PI, .85);
+  c.globalAlpha = alpha * .35; const hg = c.createRadialGradient(x, y, rad, x, y, rad * 3.2);
+  hg.addColorStop(0, pl.c[0] + '55'); hg.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = hg; c.beginPath(); c.arc(x, y, rad * 3.2, 0, 6.283); c.fill(); c.globalAlpha = 1;
+}
+function draw(now) {
+  const {c, w, h, dpr} = SKY; if (!c) return;
+  const t = (now - SKY.t0) / 1000;
+  const hero = document.getElementById('home');
+  const target = hero && scrollY < hero.offsetHeight * .55 ? 1 : 0;
+  SKY.ringA += (target - SKY.ringA) * (SKY.still ? 1 : .08);
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  c.fillStyle = '#02040a'; c.fillRect(0, 0, w, h);
+  const dx = Math.sin(t * .03) * w * .04, dy = Math.cos(t * .025) * h * .03;
+  c.drawImage(SKY.nebula, -w * .1 + dx, -h * .1 + dy);
+  SKY.layers.forEach(L => {
+    const ox = -40, oy = -40 - (scrollY * .05 * L.depth) % 40;
+    c.globalAlpha = 1; c.drawImage(L.cv, ox, oy);
+    L.tw.forEach(s => { const a = .5 + .5 * Math.sin(t * s.sp + s.ph); c.globalAlpha = a * .9; c.fillStyle = s.col;
+      c.beginPath(); c.arc(s.px + ox, s.py + oy, s.size * (.6 + a * .6), 0, 6.283); c.fill(); });
+  });
+  if (!SKY.still && Math.random() < .006 && SKY.meteors.length < 2) {
+    const ang = .45 + Math.random() * .35;
+    SKY.meteors.push({x: Math.random() * w * .9, y: Math.random() * h * .4, vx: Math.cos(ang) * 9, vy: Math.sin(ang) * 9, life: 1});
+  }
+  c.globalCompositeOperation = 'lighter';
+  SKY.meteors = SKY.meteors.filter(m => { m.x += m.vx; m.y += m.vy; m.life -= .018; if (m.life <= 0) return false;
+    const gr = c.createLinearGradient(m.x, m.y, m.x - m.vx * 14, m.y - m.vy * 14);
+    gr.addColorStop(0, `rgba(255,236,200,${m.life.toFixed(3)})`); gr.addColorStop(1, 'rgba(120,180,255,0)');
+    c.globalAlpha = 1; c.strokeStyle = gr; c.lineWidth = 1.6; c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(m.x - m.vx * 14, m.y - m.vy * 14); c.stroke(); return true; });
+  if (SKY.ringA > .01) {
+    const G = geom(), A1 = SKY.ringA, spd = SKY.still ? 0 : .016;
+    const sg = c.createRadialGradient(G.cx, G.cy, 0, G.cx, G.cy, G.A * .5);
+    sg.addColorStop(0, `rgba(255,236,190,${(.55 * A1).toFixed(3)})`); sg.addColorStop(.04, `rgba(255,190,90,${(.35 * A1).toFixed(3)})`);
+    sg.addColorStop(.25, `rgba(90,140,255,${(.10 * A1).toFixed(3)})`); sg.addColorStop(1, 'rgba(0,0,0,0)');
+    c.globalAlpha = 1; c.fillStyle = sg; c.fillRect(G.cx - G.A * .5, G.cy - G.A * .5, G.A, G.A);
+    const pulse = 1 + .08 * Math.sin(t * 1.3);
+    c.globalAlpha = .95 * A1; c.fillStyle = '#fff6dc'; c.beginPath(); c.arc(G.cx, G.cy, 3.2 * pulse, 0, 6.283); c.fill();
+    c.globalAlpha = .35 * A1; c.strokeStyle = '#ffe8b0'; c.lineWidth = 1; c.beginPath();
+    c.moveTo(G.cx - 34 * pulse, G.cy); c.lineTo(G.cx + 34 * pulse, G.cy); c.moveTo(G.cx, G.cy - 18 * pulse); c.lineTo(G.cx, G.cy + 18 * pulse); c.stroke();
+    c.globalCompositeOperation = 'source-over'; c.lineWidth = 1;
+    SKY.planets.forEach(pl => { c.globalAlpha = .16 * A1; c.strokeStyle = '#9cc4ff';
+      c.beginPath(); c.ellipse(G.cx, G.cy, G.A * pl.o, G.B * pl.o, Math.atan2(G.sn, G.cs), 0, 6.283); c.stroke(); });
+    c.fillStyle = '#cdbfa8';
+    SKY.belt.forEach(b => { b.th += spd * .18 / Math.pow(b.o, 1.5); const [bx, by] = orbitPt(G, b.o, b.th); c.globalAlpha = b.a * A1; c.fillRect(bx, by, b.s, b.s); });
+    const pts = SKY.planets.map(pl => { pl.th += spd * .55 / Math.pow(pl.p, .5); const [px, py] = orbitPt(G, pl.o, pl.th); return {pl, px, py, front: Math.sin(pl.th) > 0}; });
+    pts.sort((a, b) => a.py - b.py).forEach(({pl, px, py, front}) => {
+      c.globalAlpha = .28 * A1; c.strokeStyle = pl.c[0]; c.lineWidth = Math.max(1, pl.s * .45); c.lineCap = 'round'; c.beginPath();
+      for (let k = 0; k <= 10; k++) { const [tx, ty] = orbitPt(G, pl.o, pl.th - k * .012 / Math.pow(pl.o, .5)); k ? c.lineTo(tx, ty) : c.moveTo(tx, ty); }
+      c.stroke();
+      const sc = .85 + .3 * (py - G.cy + G.B) / (2 * G.B);
+      planet(c, px, py, pl.s * sc * Math.min(1.25, Math.max(.8, G.A / 560)), pl, G.cx, G.cy, A1 * (front ? 1 : .7));
+    });
+  }
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+}
+function frame(now) {
+  try { draw(now); } catch (e) { if (!SKY.err) { SKY.err = true; console.warn('sky frame skipped:', e); } }
+  if (!SKY.still) SKY.raf = requestAnimationFrame(frame);
+}
+SKY.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+build(); SKY.t0 = performance.now(); frame(SKY.t0);
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { build(); if (SKY.still) draw(performance.now()); }, 150); });
+if (SKY.still) addEventListener('scroll', () => draw(performance.now()), {passive: true});
+document.addEventListener('visibilitychange', () => { cancelAnimationFrame(SKY.raf); if (!document.hidden && !SKY.still) SKY.raf = requestAnimationFrame(frame); });
+
+// dock: highlight the section in view
+const links = [...document.querySelectorAll('.dock a')];
+const secs = links.map(a => document.querySelector(a.getAttribute('href')));
+const mark = () => {
+  const y = scrollY + innerHeight * .35;
+  let k = 0; secs.forEach((s, i) => { if (s && s.offsetTop <= y) k = i; });
+  links.forEach((a, i) => a.classList.toggle('on', i === k));
+};
+addEventListener('scroll', mark, {passive: true}); mark();
+}
+</script>
 <script>
 {
 const CASES = ['TC1', 'TC2', 'TC3'];
@@ -245,7 +464,9 @@ function fitCanvas() {
   if (!d) return;
   const [H, W] = d.grid;
   const maxW = stage.clientWidth;
-  const maxH = Math.min(window.innerHeight * 0.74, 860);
+  // wide screens: keep the map, legend and play controls above the bottom dock
+  const maxH = window.innerWidth >= 980 ? Math.min(Math.max(320, window.innerHeight - 450), 860)
+                                       : Math.min(window.innerHeight * 0.74, 860);
   let w = maxW, h = w * H / W;
   if (h > maxH) { h = maxH; w = h * W / H; }
   const dpr = window.devicePixelRatio || 1;
@@ -462,6 +683,7 @@ document.querySelectorAll('#legend button').forEach(b => b.addEventListener('cli
   b.setAttribute('aria-pressed', state.show[k]);
   draw();
 }));
+$('ctaPlay').addEventListener('click', () => { if (!$('app').hidden) setTimeout(() => play(true), 450); });
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,select,textarea')) return;
   if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); play(!state.playing); }
@@ -482,7 +704,7 @@ Promise.all(CASES.map(c => fetch(`data/${c}.json`).then(r => { if (!r.ok) throw 
     });
     $('tabs').innerHTML = CASES.map(c => {
       const d = state.data[c];
-      return `<button class="tab" role="tab" type="button" data-c="${c}" aria-selected="false"><b>${c}</b><span>${esc(d.route)} · ${fmt(d.straight_km, 1)} km</span></button>`;
+      return `<button class="tab" role="tab" type="button" data-c="${c}" aria-selected="false"><b>${c}</b><span class="r">${esc(d.route)}</span><span class="k num">${fmt(d.straight_km, 1)} km</span></button>`;
     }).join('');
     document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { play(false); setCase(t.dataset.c); }));
     $('loading').hidden = true;
